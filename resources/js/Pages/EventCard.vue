@@ -16,8 +16,8 @@ const isRegistrationOpen = (event, now) => {
 </script>
 
 <template>
-  <div class="min-h-[150px] rounded grid grid-cols-1 md:grid-cols-[120px,3fr] items-center gap-4 sm:gap-6 md:gap-8 shadow-md bg-gray-50 px-3 py-5 sm:p-5 md:p-4 text-lg">
-    <div class="font-semibold text-base bg-white rounded shadow p-3 gap-1 flex md:flex-col justify-center md:items-center">
+  <div class="min-h-[150px] rounded-sm grid grid-cols-1 md:grid-cols-[120px_3fr] items-center gap-4 sm:gap-6 md:gap-8 shadow-md bg-gray-50 px-3 py-5 sm:p-5 md:p-4 text-lg">
+    <div class="font-semibold text-base bg-white rounded-sm shadow-sm p-3 gap-1 flex md:flex-col justify-center md:items-center">
       <span class="md:text-sm">{{ useDateFormat(event.date, 'dddd', { locales: 'cs-CZ' }) }}</span>
       <span class="md:text-2xl">{{ useDateFormat(event.date, 'D.') }}</span>
       <span>{{ formatCzechMonth(event.date) }}</span>
@@ -33,6 +33,7 @@ const isRegistrationOpen = (event, now) => {
           </span>
           <span v-else-if="event.capacity <= event.registrations_count">
             Na tenhle večer už jsou bohužel všechny stoly obsazeny.
+            <template v-if="event.waitlist_enabled">Můžeš se ještě zapsat na čekací listinu.</template>
           </span>
           <span v-else-if="event.capacity > event.registrations_count && new Date(event.date) > now">
             Plán na tento čtvrteční večer je jasný. Poskládej tříčlenný tým a posílej přihlášku!
@@ -57,6 +58,7 @@ const isRegistrationOpen = (event, now) => {
             class="w-auto rounded-full font-medium tracking-wider shadow-md text-white px-4 py-2 bg-green-600 hover:bg-green-700"
         >
           <span v-if="event.capacity > event.registrations_count">Přihlásit tým!</span>
+          <span v-else-if="event.waitlist_enabled && new Date(event.date) > now">Čekací listina</span>
           <span v-else>Přihlášené týmy</span>
         </a>
 

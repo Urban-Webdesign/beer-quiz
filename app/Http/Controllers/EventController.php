@@ -3,33 +3,35 @@
 namespace App\Http\Controllers;
 
 use App\Models\Event;
+use App\Models\Registration;
+use App\Support\PublicCache;
 
 class EventController extends Controller
 {
     public function index()
     {
-        $events = Event::with('results.team')
-            ->withCount('results as teams_count')
-	        ->withCount('registrations as registrations_count')
-            ->orderBy('date', 'desc')
-            ->get()
-            ->map(function ($event) {
-                $totalPoints = $event->results->sum('score');
+        return response()->json(PublicCache::remember('events.index', function () {
+            return Event::with('results.team')
+                ->withCount('results as teams_count')
+                ->withCount(['registrations as registrations_count' => fn ($q) => $q->where('status', Registration::STATUS_CONFIRMED)])
+                ->withCount(['registrations as waitlist_count' => fn ($q) => $q->where('status', Registration::STATUS_WAITLIST)])
+                ->orderBy('date', 'desc')
+                ->get()
+                ->map(function ($event) {
+                    $totalPoints = $event->results->sum('score');
 
-                $averagePoints = $event->teams_count > 0
-                    ? round($totalPoints / $event->teams_count, 2)
-                    : 0;
+                    $event->average_points = $event->teams_count > 0
+                        ? round($totalPoints / $event->teams_count, 2)
+                        : 0;
 
-                $winningResult = $event->results->where('position', 1)->first();
-                $winningTeamName = $winningResult ? $winningResult->team->name : null;
+                    $event->winning_team = $event->results->where('position', 1)->first()?->team?->name;
 
-                $event->average_points = $averagePoints;
-                $event->winning_team = $winningTeamName;
+                    // výsledky se do odpovědi neposílají, stačí souhrn
+                    $event->unsetRelation('results');
 
-                return $event;
-            });
-
-        return response()->json($events);
+                    return $event;
+                });
+        }));
     }
 
     public function show($id)
@@ -45,7 +47,7 @@ class EventController extends Controller
 
 	public function upcoming()
 	{
-		$events = Event::where('status', '!=', 'finished')->orderBy('date')->get();
+		$events = Event::where('date', '>=', now())->orderBy('date')->get();
 
 		if (!$events) {
 			return response()->json(['message' => 'Events not found'], 404);
@@ -56,9 +58,9 @@ class EventController extends Controller
 
 	public function next()
 	{
-		$event = Event::where('status', '!=', 'finished')
-			->where('date', '>=', now()) // Volitelné: pouze budoucí události
-			->withCount('registrations as registrations_count')
+		$event = Event::where('date', '>=', now())
+			->withCount(['registrations as registrations_count' => fn ($q) => $q->where('status', Registration::STATUS_CONFIRMED)])
+			->withCount(['registrations as waitlist_count' => fn ($q) => $q->where('status', Registration::STATUS_WAITLIST)])
 			->orderBy('date')
 			->first();
 
@@ -71,7 +73,12 @@ class EventController extends Controller
 
     public function gallery()
     {
-        $events = Event::query()
+        return response()->json(PublicCache::remember('events.gallery', fn () => $this->buildGallery()));
+    }
+
+    private function buildGallery()
+    {
+        return Event::query()
             ->whereHas('media', function ($query) {
                 $query->where('collection_name', 'gallery');
             })
@@ -114,8 +121,6 @@ class EventController extends Controller
                 ];
             })
             ->values();
-
-        return response()->json($events);
     }
 
 }

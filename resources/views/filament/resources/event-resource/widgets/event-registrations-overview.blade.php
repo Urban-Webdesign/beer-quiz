@@ -1,5 +1,5 @@
-<x-filament::widget>
-    <x-filament::card>
+<x-filament-widgets::widget>
+    <x-filament::section>
         <div class="flex items-center justify-between">
             <h3 class="text-lg font-medium">Registrace týmů</h3>
             <span class="text-2xl font-bold">{{ $this->teamsCount }}</span>
@@ -13,5 +13,5 @@
                 Zobrazit všechny registrace →
             </a>
         </div>
-    </x-filament::card>
-</x-filament::widget>
+    </x-filament::section>
+</x-filament-widgets::widget>

@@ -1,6 +1,30 @@
-@tailwind base;
-@tailwind components;
-@tailwind utilities;
+@import 'tailwindcss' source(none);
+@source '../js';
+@source '../views';
+
+@theme {
+  --font-sans:
+    Figtree, ui-sans-serif, system-ui, sans-serif, 'Apple Color Emoji',
+    'Segoe UI Emoji', 'Segoe UI Symbol', 'Noto Color Emoji';
+}
+
+/*
+  The default border color has changed to `currentcolor` in Tailwind CSS v4,
+  so we've added these compatibility styles to make sure everything still
+  looks the same as it did with Tailwind CSS v3.
+
+  If we ever want to remove these styles, we need to add an explicit border
+  color utility to any element that depends on these defaults.
+*/
+@layer base {
+  *,
+  ::after,
+  ::before,
+  ::backdrop,
+  ::file-selector-button {
+    border-color: var(--color-gray-200, currentcolor);
+  }
+}
 
 .router-link-active {
     color: black;
@@ -56,4 +80,49 @@
 .tooltip:hover .tooltiptext {
     visibility: visible;
     opacity: 1;
+}
+/* Postupné objevování prvků při scrollování (viz resources/js/reveal.js) */
+.reveal {
+    opacity: 0;
+    transform: translateY(18px);
+    transition: opacity 0.5s ease-out, transform 0.5s ease-out;
+}
+
+.reveal.is-visible {
+    opacity: 1;
+    transform: none;
+}
+
+/* "Shell" režim: obal je vidět hned, objevuje se jen jeho obsah */
+.reveal-shell > * {
+    opacity: 0;
+    transform: translateY(8px);
+    transition: opacity 0.45s ease-out, transform 0.45s ease-out;
+    transition-delay: var(--reveal-delay, 0ms);
+}
+
+.reveal-shell.is-visible > * {
+    opacity: 1;
+    transform: none;
+}
+
+/* Plynulá výměna skeletonu za obsah (<Transition name="swap" mode="out-in">) */
+.swap-enter-active {
+    transition: opacity 0.3s ease-out;
+}
+
+.swap-leave-active {
+    transition: opacity 0.12s ease-in;
+}
+
+.swap-enter-from,
+.swap-leave-to {
+    opacity: 0;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .swap-enter-active,
+    .swap-leave-active {
+        transition: none;
+    }
 }

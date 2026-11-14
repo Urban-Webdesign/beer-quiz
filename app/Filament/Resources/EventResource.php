@@ -8,12 +8,17 @@ use App\Models\Registration;
 use Filament\Forms\Components\Checkbox;
 use Filament\Forms\Components\DateTimePicker;
 use Filament\Forms\Components\SpatieMediaLibraryFileUpload;
-use Filament\Forms\Components\Tabs;
 use Filament\Forms\Components\TextInput;
-use Filament\Forms\Form;
+use Filament\Schemas\Components\Tabs;
+use Filament\Schemas\Schema;
+use BackedEnum;
 use Filament\Resources\Resource;
 use Filament\Tables;
-use Filament\Tables\Actions\Action;
+use Filament\Actions\Action;
+use Filament\Actions\BulkActionGroup;
+use Filament\Actions\DeleteBulkAction;
+use Filament\Actions\EditAction;
+use Filament\Forms\Components\Toggle;
 use Filament\Tables\Table;
 use Carbon\Carbon;
 
@@ -24,12 +29,12 @@ class EventResource extends Resource
 	protected static ?string $pluralLabel = 'Události';
 
 	protected static ?string $label = 'Událost';
-    protected static ?string $navigationIcon = 'heroicon-o-calendar-days';
+    protected static string|BackedEnum|null $navigationIcon = 'heroicon-o-calendar-days';
 
-    public static function form(Form $form): Form
+    public static function form(Schema $schema): Schema
     {
-        return $form
-            ->schema([
+        return $schema
+            ->components([
                 Tabs::make('Tabs')
                     ->columnSpanFull()
                     ->tabs([
@@ -49,8 +54,13 @@ class EventResource extends Resource
                                     ->label('Kapacita (počet týmů)')
                                     ->numeric()
                                     ->minValue(1)
-                                    ->default(9)
+                                    ->default(10)
                                     ->required(),
+
+                                Toggle::make('waitlist_enabled')
+                                    ->label('Povolit čekací listinu')
+                                    ->helperText('Po naplnění kapacity se další týmy zapíšou na čekací listinu a administrátor může jejich zápis schválit.')
+                                    ->inline(false),
 
                                 DateTimePicker::make('date')
                                     ->label('Datum konání')
@@ -92,28 +102,34 @@ class EventResource extends Resource
                 Tables\Columns\TextColumn::make('name')->label('Název')->searchable()->sortable(),
                 Tables\Columns\TextColumn::make('date')->date('d. m. Y')->label('Datum konání')->sortable(),
 	            Tables\Columns\TextColumn::make('registrations_count')
-		            ->counts('registrations')
+		            ->counts(['registrations' => fn ($query) => $query->where('status', Registration::STATUS_CONFIRMED)])
 		            ->label('Přihlášených týmů')
 		            ->badge()
 		            ->color('gray')
+		            ->sortable(),
+	            Tables\Columns\TextColumn::make('waitlist_count')
+		            ->counts(['registrations as waitlist_count' => fn ($query) => $query->where('status', Registration::STATUS_WAITLIST)])
+		            ->label('Čekací listina')
+		            ->badge()
+		            ->color(fn ($state) => $state > 0 ? 'warning' : 'gray')
 		            ->sortable(),
             ])
             ->filters([
                 //
             ])
-            ->actions([
+            ->recordActions([
 	            Action::make('registrations')
 		            ->label('Přihlášené týmy')
 		            ->color('gray')
 		            ->icon('heroicon-o-user-group')
 		            ->url(fn (Event $record) => EventResource::getUrl('registrations', [$record->id]))
-		            ->hidden(fn (Event $record) => $record->registrations_count < 1),
+		            ->hidden(fn (Event $record) => $record->registrations()->doesntExist()),
 
-	            Tables\Actions\EditAction::make(),
+	            EditAction::make(),
             ])
-            ->bulkActions([
-                Tables\Actions\BulkActionGroup::make([
-                    Tables\Actions\DeleteBulkAction::make(),
+            ->toolbarActions([
+                BulkActionGroup::make([
+                    DeleteBulkAction::make(),
                 ]),
             ])
             ->defaultSort('date', 'desc');

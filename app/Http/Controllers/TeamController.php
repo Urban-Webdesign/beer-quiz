@@ -3,12 +3,18 @@
 namespace App\Http\Controllers;
 
 use App\Models\Team;
+use App\Support\PublicCache;
 use Illuminate\Support\Facades\DB;
 
 class TeamController extends Controller
 {
     // Získání všech záznamů z tabulky 'teams'
     public function index()
+    {
+        return response()->json(PublicCache::remember('teams.index', fn () => $this->buildIndex()));
+    }
+
+    private function buildIndex()
     {
         $teams = Team::withCount([
             'results',
@@ -24,20 +30,19 @@ class TeamController extends Controller
         ])->get();
 
         // Řazení v PHP podle českého locales
-        $teams = $teams->sort(function ($a, $b) {
-            return collator_create('cs')->compare($a->name, $b->name);
-        })->values(); // Resetuje klíče po seřazení
+        $collator = collator_create('cs');
+        $teams = $teams->sort(fn ($a, $b) => $collator->compare($a->name, $b->name))->values(); // Resetuje klíče po seřazení
 
         // Znovu seřadit podle results_count a zachovat české řazení jmen
         $teams = $teams->sortByDesc('results_count')->values();
 
-        return response()->json($teams);
+        return $teams;
     }
 
     // Získání všech záznamů z tabulky 'teams' podle události
     public function showTeamsByEvent($id)
     {
-        return response()->json(Team::where('event_id', $id)->get());
+        return response()->json(Team::whereHas('results', fn ($q) => $q->where('event_id', $id))->orderBy('name')->get());
     }
 
 
@@ -81,7 +86,7 @@ class TeamController extends Controller
 		// Počítadla
 		$totalParticipations = $participations->count();
 		$victories = $participations->where('position', 1)->count();
-		$shootouts = 0;
+		$shootoutEventIds = [];
 
 		foreach ($participations as $participation) {
 			$eventId = $participation->event_id;
@@ -90,10 +95,12 @@ class TeamController extends Controller
 			if ($participation->score == $maxScore) {
 				$count = $teamsWithMaxScoreCounts[$eventId]->firstWhere('score', $maxScore)->count ?? 0;
 				if ($count >= 2) {
-					$shootouts++;
+					$shootoutEventIds[$eventId] = true;
 				}
 			}
 		}
+
+		$shootouts = count($shootoutEventIds);
 
 		return response()->json([
 			'id' => $team->id,
@@ -103,7 +110,7 @@ class TeamController extends Controller
 				'victories' => $victories,
 				'shootouts' => $shootouts
 			],
-			'participations' => $participations->map(function($participation) {
+			'participations' => $participations->map(function($participation) use ($shootoutEventIds) {
 				return [
 					'event' => [
 						'id' => $participation->event_id,
@@ -111,7 +118,8 @@ class TeamController extends Controller
 						'name' => $participation->event_name
 					],
 					'position' => $participation->position,
-					'score' => $participation->score
+					'score' => $participation->score,
+					'shootout' => isset($shootoutEventIds[$participation->event_id]),
 				];
 			})
 		]);

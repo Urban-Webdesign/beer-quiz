@@ -28,18 +28,18 @@
     <!-- Schema.org (pro lepší zobrazení ve vyhledávačích) -->
     <script type="application/ld+json">
         {
-          "@context": "https://schema.org",
-          "@type": "Event",
+          "@@context": "https://schema.org",
+          "@@type": "Event",
           "name": "Pioneer Beer kvíz Žatec",
           "description": "Předveď své znalosti v pub kvízu nejenom o chmelu a pivu!",
           "image": "{{ asset('/images/og_image.jpg') }}",
           "eventAttendanceMode": "https://schema.org/OfflineEventAttendanceMode",
           "eventStatus": "https://schema.org/EventScheduled",
           "location": {
-            "@type": "Place",
+            "@@type": "Place",
             "name": "Pioneer Beer",
             "address": {
-              "@type": "PostalAddress",
+              "@@type": "PostalAddress",
               "streetAddress": "nám. Prokopa Velkého 303",
               "addressLocality": "Žatec",
               "postalCode": "43801",
@@ -47,7 +47,7 @@
             }
           },
           "offers": {
-            "@type": "Offer",
+            "@@type": "Offer",
             "price": "150",
             "priceCurrency": "CZK",
             "url": "https://beer-quiz.filipurban.cz/",
@@ -77,7 +77,7 @@
 </head>
 
 <body>
-    <div id="app" class="bg-primary min-h-[100vh] w-full"></div>
+    <div id="app" class="bg-primary min-h-screen w-full"></div>
 </body>
 
 </html>

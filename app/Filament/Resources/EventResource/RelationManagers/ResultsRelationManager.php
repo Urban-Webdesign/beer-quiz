@@ -4,7 +4,12 @@ namespace App\Filament\Resources\EventResource\RelationManagers;
 
 use Filament\Forms\Components\Select;
 use Filament\Forms\Components\TextInput;
-use Filament\Forms\Form;
+use Filament\Schemas\Schema;
+use Filament\Actions\BulkActionGroup;
+use Filament\Actions\CreateAction;
+use Filament\Actions\DeleteAction;
+use Filament\Actions\DeleteBulkAction;
+use Filament\Actions\EditAction;
 use Filament\Resources\RelationManagers\RelationManager;
 use Filament\Tables;
 use Filament\Tables\Table;
@@ -22,10 +27,10 @@ class ResultsRelationManager extends RelationManager
         return Carbon::now()->isAfter(Carbon::parse($ownerRecord->date));
     }
 
-    public function form(Form $form): Form
+    public function form(Schema $schema): Schema
     {
-        return $form
-            ->schema([
+        return $schema
+            ->components([
                 TextInput::make('position')
                     ->label('Umístění')
                     ->numeric()
@@ -67,15 +72,15 @@ class ResultsRelationManager extends RelationManager
             ])
             ->defaultSort('position', 'asc')
             ->headerActions([
-                Tables\Actions\CreateAction::make()->label('Přidat výsledek'),
+                CreateAction::make()->label('Přidat výsledek'),
             ])
-            ->actions([
-                Tables\Actions\EditAction::make(),
-                Tables\Actions\DeleteAction::make(),
+            ->recordActions([
+                EditAction::make(),
+                DeleteAction::make(),
             ])
-            ->bulkActions([
-                Tables\Actions\BulkActionGroup::make([
-                    Tables\Actions\DeleteBulkAction::make(),
+            ->toolbarActions([
+                BulkActionGroup::make([
+                    DeleteBulkAction::make(),
                 ]),
             ]);
     }

@@ -46,9 +46,9 @@
     <div class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-4">
         @foreach ($images as $image)
             <div class="relative group">
-                <img src="{{ Storage::url('gallery/' . $image) }}" alt="Uploaded image" class="w-full h-40 object-cover rounded">
+                <img src="{{ Storage::url('gallery/' . $image) }}" alt="Uploaded image" class="w-full h-40 object-cover rounded-sm">
 
-                <button wire:click="delete('{{ $image }}')" class="absolute top-2 right-2 bg-red-600 text-white text-xs px-2 py-1 rounded opacity-0 group-hover:opacity-100 transition-opacity">
+                <button wire:click="delete('{{ $image }}')" class="absolute top-2 right-2 bg-red-600 text-white text-xs px-2 py-1 rounded-sm opacity-0 group-hover:opacity-100 transition-opacity">
                     Smazat
                 </button>
             </div>

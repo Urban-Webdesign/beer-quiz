@@ -31,7 +31,7 @@ class EventResultsEditor extends Widget
     /** team IDs that took part in a resolved shootout (for persistent 🎯 display) */
     public array $shootoutParticipantIds = [];
 
-    protected static string $view = 'filament.resources.event-resource.widgets.event-results-editor';
+    protected string $view = 'filament.resources.event-resource.widgets.event-results-editor';
 
     protected int | string | array $columnSpan = 'full';
 
@@ -44,7 +44,7 @@ class EventResultsEditor extends Widget
     {
         $existingResults = $this->record->results()->with('team')->get()->keyBy('team_id');
 
-        $registeredTeamIds = $this->record->registrations()->with('team')->get()
+        $registeredTeamIds = $this->record->confirmedRegistrations()->get()
             ->map(fn ($r) => $r->team?->id)
             ->filter()
             ->unique()
@@ -53,7 +53,7 @@ class EventResultsEditor extends Widget
         $rows = [];
 
         // Teams from registrations
-        foreach ($this->record->registrations()->with('team')->get() as $registration) {
+        foreach ($this->record->confirmedRegistrations()->get() as $registration) {
             $team = $registration->team;
             if (! $team) {
                 continue;
@@ -281,9 +281,11 @@ class EventResultsEditor extends Widget
             return;
         }
 
+        // po jednom, aby se spustily model eventy (zneplatnění veřejné cache)
         Result::where('event_id', $this->record->id)
             ->where('team_id', $row['team_id'])
-            ->delete();
+            ->get()
+            ->each->delete();
 
         array_splice($this->rows, $index, 1);
         $this->isDirty = true;

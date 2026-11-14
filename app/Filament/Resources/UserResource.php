@@ -5,7 +5,11 @@ namespace App\Filament\Resources;
 use App\Filament\Resources\UserResource\Pages;
 use App\Models\User;
 use Filament\Forms\Components\TextInput;
-use Filament\Forms\Form;
+use Filament\Schemas\Schema;
+use BackedEnum;
+use Filament\Actions\BulkActionGroup;
+use Filament\Actions\DeleteBulkAction;
+use Filament\Actions\EditAction;
 use Filament\Resources\Resource;
 use Filament\Tables;
 use Filament\Tables\Table;
@@ -17,12 +21,12 @@ class UserResource extends Resource
 
     protected static ?string $pluralLabel = 'Uživatelé';
     protected static ?string $label = 'Uživatel';
-    protected static ?string $navigationIcon = 'heroicon-o-users';
+    protected static string|BackedEnum|null $navigationIcon = 'heroicon-o-users';
 
-    public static function form(Form $form): Form
+    public static function form(Schema $schema): Schema
     {
-        return $form
-            ->schema([
+        return $schema
+            ->components([
                 TextInput::make('name')
                     ->label('Jméno')
                     ->required(),
@@ -38,7 +42,7 @@ class UserResource extends Resource
                     ->password()
                     ->dehydrateStateUsing(fn ($state) => Hash::make($state))
                     ->dehydrated(fn ($state) => filled($state))
-                    ->required(fn (string $context) => $context === 'create'),
+                    ->required(fn (string $operation) => $operation === 'create'),
 
                 TextInput::make('password_confirmation')
                     ->label('Potvrzení hesla')
@@ -57,12 +61,12 @@ class UserResource extends Resource
                 Tables\Columns\TextColumn::make('email')->label('E-mail')->searchable()->sortable(),
                 Tables\Columns\TextColumn::make('created_at')->label('Vytvořen')->date('d. m. Y')->sortable(),
             ])
-            ->actions([
-                Tables\Actions\EditAction::make(),
+            ->recordActions([
+                EditAction::make(),
             ])
-            ->bulkActions([
-                Tables\Actions\BulkActionGroup::make([
-                    Tables\Actions\DeleteBulkAction::make(),
+            ->toolbarActions([
+                BulkActionGroup::make([
+                    DeleteBulkAction::make(),
                 ]),
             ]);
     }

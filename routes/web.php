@@ -1,9 +1,23 @@
 <?php
 
-use App\Http\Controllers\EventController;
+use Illuminate\Cookie\Middleware\AddQueuedCookiesToResponse;
+use Illuminate\Cookie\Middleware\EncryptCookies;
+use Illuminate\Foundation\Http\Middleware\PreventRequestForgery;
+use Illuminate\Foundation\Http\Middleware\VerifyCsrfToken;
+use Illuminate\Session\Middleware\StartSession;
 use Illuminate\Support\Facades\Route;
+use Illuminate\View\Middleware\ShareErrorsFromSession;
 
-Route::get('/{vue_capture?}', function () {
-    return view('welcome');
-})->where('vue_capture', '[\/\w\.-]*');
-
+// Vue SPA: veřejný web nepotřebuje session ani cookies. Bez nich se na každý
+// požadavek nesahá do databáze (session) a odpověď jde cachovat. Je to view
+// (ne closure), takže funguje `php artisan route:cache`.
+Route::view('/{vue_capture?}', 'welcome')
+    ->where('vue_capture', '[\/\w\.-]*')
+    ->withoutMiddleware([
+        StartSession::class,
+        ShareErrorsFromSession::class,
+        AddQueuedCookiesToResponse::class,
+        EncryptCookies::class,
+        VerifyCsrfToken::class,
+        PreventRequestForgery::class,
+    ]);

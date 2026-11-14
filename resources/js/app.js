@@ -1,5 +1,6 @@
-import "./bootstrap";
 import router from "./router";
 import { createApp } from "vue";
 import App from "./App.vue";
-createApp(App).use(router).mount("#app");
+import { vReveal, vFadeImg } from "./reveal";
+
+createApp(App).use(router).directive("reveal", vReveal).directive("fade-img", vFadeImg).mount("#app");

@@ -2,7 +2,14 @@
 
 namespace App\Providers;
 
+use App\Models\Event;
+use App\Models\Registration;
+use App\Models\Result;
+use App\Models\Team;
+use App\Models\TeamAlias;
+use App\Observers\CacheFlushObserver;
 use Illuminate\Support\ServiceProvider;
+use Spatie\MediaLibrary\MediaCollections\Models\Media;
 
 class AppServiceProvider extends ServiceProvider
 {
@@ -19,6 +26,11 @@ class AppServiceProvider extends ServiceProvider
      */
     public function boot(): void
     {
+        // Veřejná data se cachují; každá změna těchto modelů cache zneplatní.
+        foreach ([Event::class, Registration::class, Result::class, Team::class, TeamAlias::class, Media::class] as $model) {
+            $model::observe(CacheFlushObserver::class);
+        }
+
         // SECURITY: Model::unguard() was removed — it disabled mass-assignment protection on ALL models.
         // Each model should declare its own $fillable or $guarded instead.
 

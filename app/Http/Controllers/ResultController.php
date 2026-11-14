@@ -4,11 +4,27 @@ namespace App\Http\Controllers;
 
 use App\Models\Event;
 use App\Models\Result;
+use App\Support\PublicCache;
 
 class ResultController extends Controller
 {
     // Získání všech záznamů z tabulky 'results' podle události
     public function showResultsByEvent($id = null)
+    {
+        if ($id !== null && ! Event::whereKey($id)->exists()) {
+            return response()->json(['message' => 'No events found'], 404);
+        }
+
+        $payload = PublicCache::remember('event-results.'.($id ?? 'latest'), fn () => $this->buildResults($id));
+
+        if ($payload === null) {
+            return response()->json(['message' => 'No events found'], 404);
+        }
+
+        return response()->json($payload);
+    }
+
+    private function buildResults($id): ?array
     {
 
         if ($id === null) {
@@ -18,7 +34,7 @@ class ResultController extends Controller
         }
 
         if (! $event) {
-            return response()->json(['message' => 'No events found'], 404);
+            return null;
         }
 
         // Get results for the latest event
@@ -34,11 +50,11 @@ class ResultController extends Controller
         $previousEvent = Event::has('results')->where('date', '<', $event->date)->orderBy('date', 'desc')->first();
         $nextEvent = Event::has('results')->where('date', '>', $event->date)->orderBy('date', 'asc')->first();
 
-        return response()->json([
+        return [
             'event' => $event,
             'results' => $results,
             'previous_event_id' => $previousEvent ? $previousEvent->id : null,
             'next_event_id' => $nextEvent ? $nextEvent->id : null,
-        ]);
+        ];
     }
 }

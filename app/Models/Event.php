@@ -14,7 +14,7 @@ class Event extends Model implements HasMedia
 {
     use InteractsWithMedia;
 
-    protected $fillable = ['name', 'date', 'shootout', 'register_from', 'capacity'];
+    protected $fillable = ['name', 'date', 'shootout', 'register_from', 'capacity', 'waitlist_enabled'];
 
 	public function registerMediaCollections(): void
 	{
@@ -49,8 +49,24 @@ class Event extends Model implements HasMedia
         return $this->hasMany(Result::class);
     }
 
+	/** Všechny registrace (potvrzené i čekací listina). */
 	public function registrations(): HasMany
 	{
 		return $this->hasMany(Registration::class);
+	}
+
+	public function confirmedRegistrations(): HasMany
+	{
+		return $this->registrations()->where('status', Registration::STATUS_CONFIRMED);
+	}
+
+	public function waitlistRegistrations(): HasMany
+	{
+		return $this->registrations()->where('status', Registration::STATUS_WAITLIST);
+	}
+
+	protected function casts(): array
+	{
+		return ['waitlist_enabled' => 'boolean'];
 	}
 }

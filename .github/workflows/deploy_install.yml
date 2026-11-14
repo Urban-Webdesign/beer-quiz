@@ -55,6 +55,9 @@ jobs:
             /usr/bin/php8.3 artisan config:cache
             /usr/bin/php8.3 artisan route:cache
             /usr/bin/php8.3 artisan view:cache
+            /usr/bin/php8.3 artisan event:cache
+            /usr/bin/php8.3 artisan filament:optimize
+            /usr/bin/php8.3 artisan filament:assets
 
             # 6️⃣ Storage link
             echo "🔗 Vytvářím storage link..."

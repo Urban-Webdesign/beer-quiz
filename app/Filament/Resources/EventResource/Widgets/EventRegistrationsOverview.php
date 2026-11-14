@@ -9,7 +9,7 @@ class EventRegistrationsOverview extends Widget
 {
 	public Event $record;
 
-	protected static string $view = 'filament.resources.event-resource.widgets.event-registrations-overview';
+	protected string $view = 'filament.resources.event-resource.widgets.event-registrations-overview';
 
 	public function getTeamsCountProperty()
 	{

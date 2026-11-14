@@ -1,4 +1,4 @@
-<x-filament::widget>
+<x-filament-widgets::widget>
     @if($record->date <= now())
         <div style="background:#ffffff; border-radius:0.75rem; color-scheme:light;">
         <x-filament::section>
@@ -154,4 +154,4 @@
         </x-filament::section>
         </div>
     @endif
-</x-filament::widget>
+</x-filament-widgets::widget>
