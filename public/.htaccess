@@ -26,11 +26,6 @@
 
 <IfModule mod_expires.c>
     ExpiresActive On
-    # Vite soubory mají hash v názvu – lze cachovat "navždy"
-    <LocationMatch "^/build/assets/">
-        ExpiresDefault "access plus 1 year"
-        Header set Cache-Control "public, max-age=31536000, immutable"
-    </LocationMatch>
     ExpiresByType image/webp "access plus 6 months"
     ExpiresByType image/jpeg "access plus 6 months"
     ExpiresByType image/png "access plus 6 months"
@@ -40,6 +35,14 @@
     ExpiresByType text/css "access plus 1 month"
     ExpiresByType application/javascript "access plus 1 month"
     ExpiresByType text/javascript "access plus 1 month"
+</IfModule>
+
+# Vite soubory mají hash v názvu (např. app-DFqhUIET.js) – lze cachovat "navždy".
+# POZOR: <LocationMatch> v .htaccess nefunguje (způsobí HTTP 500), proto <FilesMatch>.
+<IfModule mod_headers.c>
+    <FilesMatch "-[A-Za-z0-9_-]{8}\.(js|css|woff2|webp|jpg|png|svg)$">
+        Header set Cache-Control "public, max-age=31536000, immutable"
+    </FilesMatch>
 </IfModule>
 
 # ---------------------------------------------------------------
