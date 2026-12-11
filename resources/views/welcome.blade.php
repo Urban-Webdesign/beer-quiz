@@ -65,8 +65,8 @@
     @endif
 
     <!-- Písmo (latin + latin-ext pro češtinu) z vlastního serveru; načítá se hned, ne až po CSS -->
-    @foreach (['latin-ext', 'latin'] as $subset)
-        <link rel="preload" href="{{ Vite::asset("node_modules/@fontsource-variable/figtree/files/figtree-{$subset}-wght-normal.woff2") }}" as="font" type="font/woff2" crossorigin>
+    @foreach ($fontPreloads as $fontUrl)
+        <link rel="preload" href="{{ $fontUrl }}" as="font" type="font/woff2" crossorigin>
     @endforeach
 
     <!-- Favicon -->

@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Models\Event;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Vite;
 use Throwable;
 
 class SpaController extends Controller
@@ -22,6 +23,27 @@ class SpaController extends Controller
             }
         }
 
-        return view('welcome', ['nextEvent' => $nextEvent]);
+        return view('welcome', [
+            'nextEvent' => $nextEvent,
+            'fontPreloads' => $this->fontPreloads(),
+        ]);
+    }
+
+    /**
+     * Adresy písem k předstažení. Je to jen optimalizace: když chybí build (Vite manifest
+     * neobsahuje soubor), stránka se musí zobrazit i tak, ne skončit chybou 500.
+     */
+    private function fontPreloads(): array
+    {
+        try {
+            return array_map(
+                fn (string $subset) => Vite::asset("node_modules/@fontsource-variable/figtree/files/figtree-{$subset}-wght-normal.woff2"),
+                ['latin-ext', 'latin'],
+            );
+        } catch (Throwable $e) {
+            report($e);
+
+            return [];
+        }
     }
 }
