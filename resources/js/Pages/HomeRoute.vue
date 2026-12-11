@@ -7,8 +7,12 @@ import {useDateFormat} from "@vueuse/core";
 import {formatCzechDateTime, formatCzechMonth} from "../dateFormatter.js";
 
 // State for next event
-const nextEvent = ref(null);
-const loading = ref(true);
+// Při prvním načtení stránky přijdou data rovnou v HTML (viz welcome.blade.php); použijí se jen jednou
+const initialEvent = window.__NEXT_EVENT__ ?? null;
+delete window.__NEXT_EVENT__;
+
+const nextEvent = ref(initialEvent);
+const loading = ref(!initialEvent);
 const error = ref(null);
 // Fetch next upcoming event
 const fetchNextEvent = async () => {
@@ -84,7 +88,7 @@ const registrationState = computed(() => {
 
 onMounted(async () => {
   // nejdřív to, co uživatel vidí nahoře; statistiky až potom, ať se nepřetahují o spojení a PHP workery
-  await fetchNextEvent();
+  if (!initialEvent) await fetchNextEvent();
   fetchStats();
 });
 </script>

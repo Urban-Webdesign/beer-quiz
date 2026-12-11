@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Support\PublicCache;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
@@ -37,6 +38,19 @@ class Event extends Model implements HasMedia
             ->fit(Fit::Max, 1600, 1200)
             ->optimize()
             ->performOnCollections('gallery');
+    }
+
+    /**
+     * Nejbližší nadcházející událost s počty registrací (jako pole, null když žádná není).
+     * Krátká server cache; zneplatní se i při každé změně dat či registraci.
+     */
+    public static function nextForPublic(): ?array
+    {
+        return PublicCache::remember('events.next', fn () => static::where('date', '>=', now())
+            ->withCount(['registrations as registrations_count' => fn ($q) => $q->where('status', Registration::STATUS_CONFIRMED)])
+            ->withCount(['registrations as waitlist_count' => fn ($q) => $q->where('status', Registration::STATUS_WAITLIST)])
+            ->orderBy('date')
+            ->first(), 60);
     }
 
     public function teams(): BelongsToMany

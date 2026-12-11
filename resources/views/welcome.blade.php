@@ -59,9 +59,9 @@
     <!-- Canonical URL (pro SEO) -->
     <link rel="canonical" href="https://beer-quiz.filipurban.cz/">
 
-    @if (request()->path() === '/')
-        <!-- Úvodní stránka hned stahuje data o nejbližším kole, nečeká na načtení JS -->
-        <link rel="preload" href="/api/events/next" as="fetch" crossorigin="anonymous">
+    @if ($nextEvent)
+        <!-- Data pro úvodní stránku, ať se nemusí dotahovat přes API -->
+        <script>window.__NEXT_EVENT__ = @json($nextEvent);</script>
     @endif
 
     <!-- Písmo (latin + latin-ext pro češtinu) z vlastního serveru; načítá se hned, ne až po CSS -->
