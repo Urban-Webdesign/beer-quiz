@@ -1,7 +1,7 @@
 <script setup>
-import kalendar from '../../img/kalendar.jpg';
-import vysledky from '../../img/vysledky.jpg';
-import tymy from '../../img/tymy.jpg';
+import kalendar from '../../img/kalendar.webp';
+import vysledky from '../../img/vysledky.webp';
+import tymy from '../../img/tymy.webp';
 import { ref, computed, onMounted } from 'vue';
 import {useDateFormat} from "@vueuse/core";
 import {formatCzechDateTime, formatCzechMonth} from "../dateFormatter.js";
@@ -82,8 +82,9 @@ const registrationState = computed(() => {
   return { label: 'Obsazeno', tone: 'red' };
 });
 
-onMounted(() => {
-  fetchNextEvent();
+onMounted(async () => {
+  // nejdřív to, co uživatel vidí nahoře; statistiky až potom, ať se nepřetahují o spojení a PHP workery
+  await fetchNextEvent();
   fetchStats();
 });
 </script>
@@ -191,7 +192,7 @@ onMounted(() => {
     <div class="rounded-sm shadow-xs hover:shadow-md transition-shadow bg-gray-50 p-5 flex flex-col gap-5 items-center justify-between">
       <div class="text-center flex flex-col items-center gap-3">
         <div class="aspect-2/1 w-full">
-          <img :src="kalendar" loading="lazy" decoding="async" alt="Pioneer Beer kvíz - kalendář" class="mb-3 rounded-sm shadow-xs">
+          <img :src="kalendar" width="500" height="250" loading="lazy" decoding="async" alt="Pioneer Beer kvíz - kalendář" class="mb-3 rounded-sm shadow-xs">
         </div>
         <h3 class="text-xl font-black">Přehled všech kol</h3>
         <p class="text-center">V kalendáři najdeš všechna uskutečněná kola stejně tak jako ta, co se teprve uskuteční.</p>
@@ -203,7 +204,7 @@ onMounted(() => {
     <div class="rounded-sm shadow-xs hover:shadow-md transition-shadow bg-gray-50 p-5 flex flex-col gap-5 items-center justify-between">
       <div class="text-center flex flex-col items-center gap-3">
         <div class="aspect-2/1 w-full">
-          <img :src="vysledky" loading="lazy" decoding="async" alt="Pioneer Beer kvíz - výsledky" class="mb-3 rounded-sm shadow-xs">
+          <img :src="vysledky" width="500" height="250" loading="lazy" decoding="async" alt="Pioneer Beer kvíz - výsledky" class="mb-3 rounded-sm shadow-xs">
         </div>
         <h3 class="text-xl font-black">Nejnovější výsledky</h3>
         <p class="text-center">Výsledková tabule ti automaticky zobrazí nejnovější výsledky.</p>
@@ -215,7 +216,7 @@ onMounted(() => {
     <div class="rounded-sm shadow-xs hover:shadow-md transition-shadow bg-gray-50 p-5 flex flex-col gap-5 items-center justify-between">
       <div class="text-center flex flex-col items-center gap-3">
         <div class="aspect-2/1 w-full">
-          <img :src="tymy" loading="lazy" decoding="async" alt="Pioneer Beer kvíz - týmy" class="mb-3 rounded-sm shadow-xs">
+          <img :src="tymy" width="500" height="250" loading="lazy" decoding="async" alt="Pioneer Beer kvíz - týmy" class="mb-3 rounded-sm shadow-xs">
         </div>
         <h3 class="text-xl font-black">Seznam týmů</h3>
         <p class="text-center">Historický přehled všech týmů, které se této soutěže zúčastnily.</p>

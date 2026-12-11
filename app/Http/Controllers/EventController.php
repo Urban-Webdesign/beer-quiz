@@ -58,11 +58,13 @@ class EventController extends Controller
 
 	public function next()
 	{
-		$event = Event::where('date', '>=', now())
+		// Krátká server cache (zneplatní se i při každé změně dat/registraci) – úvodní stránka
+		// tohle volá při každém načtení a výpočet počtů registrací není zadarmo.
+		$event = PublicCache::remember('events.next', fn () => Event::where('date', '>=', now())
 			->withCount(['registrations as registrations_count' => fn ($q) => $q->where('status', Registration::STATUS_CONFIRMED)])
 			->withCount(['registrations as waitlist_count' => fn ($q) => $q->where('status', Registration::STATUS_WAITLIST)])
 			->orderBy('date')
-			->first();
+			->first(), 60);
 
 		if (! $event) {
 			return response()->json(['message' => 'No upcoming event found'], 404);

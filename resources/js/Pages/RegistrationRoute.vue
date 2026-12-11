@@ -2,6 +2,7 @@
 import {ref, computed, onMounted} from "vue";
 import {useDateFormat} from '@vueuse/core';
 import {useRoute} from "vue-router";
+import {formatCzechMonth} from "../dateFormatter";
 
 // Reactive state
 const event = ref(null);
@@ -110,6 +111,37 @@ const canRegister = computed(() => {
 
 const registersToWaitlist = computed(() => !isNotFull.value && waitlistEnabled.value);
 
+const eventDate = computed(() => {
+  if (!event.value) return null;
+  const date = event.value.date;
+  return {
+    weekday: useDateFormat(date, 'dddd', {locales: 'cs-CZ'}).value,
+    day: useDateFormat(date, 'D.').value,
+    month: formatCzechMonth(date),
+  };
+});
+
+// Krátký štítek se stavem registrace vedle názvu události
+const statusBadge = computed(() => {
+  const green = 'bg-green-100 text-green-800';
+  const amber = 'bg-amber-100 text-amber-900';
+  const gray = 'bg-gray-100 text-gray-700';
+
+  if (!isFutureEvent.value) return {text: 'Proběhlo', cls: gray};
+  if (!isRegistrationOpen.value) return {text: 'Registrace brzy', cls: gray};
+  if (isNotFull.value) return {text: 'Registrace otevřena', cls: green};
+  return waitlistEnabled.value ? {text: 'Čekací listina', cls: amber} : {text: 'Obsazeno', cls: amber};
+});
+
+const occupancyPercent = computed(() => {
+  const capacity = event.value?.capacity || 0;
+  return capacity > 0 ? Math.min(100, Math.round((registeredTeams.value.length / capacity) * 100)) : 0;
+});
+
+const formatRegisteredAt = (iso) => iso ? useDateFormat(iso, 'HH:mm:ss').value : '';
+
+const inputClass = 'w-full p-2.5 border border-gray-300 rounded-md bg-white focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-amber-500 focus-visible:border-amber-500';
+
 const capacityStatus = computed(() => {
   return event.value ? `Obsazeno ${registeredTeams.value.length} stolů z ${event.value.capacity}` : "";
 });
@@ -192,18 +224,74 @@ const submitRegistration = async () => {
 <template>
   <Transition name="swap" mode="out-in">
   <div v-if="event" class="container mx-auto p-4">
-    <div class="flex flex-col sm:flex-row sm:justify-between sm:items-center gap-3 mb-5 bg-white rounded-sm p-4 shadow-md">
-      <h2 class="text-2xl sm:text-3xl md:text-4xl font-black">{{ event.name }}</h2>
-      <div>
-        Datum konání:<br>
-        <span class="block sm:inline-block text-lg font-bold">{{ formattedDate }}</span>
+    <header class="flex items-center gap-4 sm:gap-6 mb-6 bg-white rounded-sm p-4 sm:p-5 shadow-md">
+      <div class="shrink-0 w-24 sm:w-28 font-semibold bg-primary-lighter rounded-sm py-3 flex flex-col items-center leading-tight">
+        <span class="text-xs sm:text-sm">{{ eventDate.weekday }}</span>
+        <span class="text-3xl sm:text-4xl font-black">{{ eventDate.day }}</span>
+        <span class="text-xs sm:text-sm">{{ eventDate.month }}</span>
       </div>
-    </div>
+      <div class="flex flex-col items-start gap-2 min-w-0">
+        <span class="px-3 py-1 rounded-full text-xs sm:text-sm font-medium" :class="statusBadge.cls">{{ statusBadge.text }}</span>
+        <h2 class="text-2xl sm:text-3xl md:text-4xl font-black">{{ event.name }}</h2>
+        <p class="text-sm text-gray-600"><span class="sr-only">Datum konání: </span>{{ formattedDate }}</p>
+      </div>
+    </header>
 
-    <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+    <div class="grid grid-cols-1 md:grid-cols-5 gap-6 items-start">
+      <!-- Registered Teams Column -->
+      <section class="bg-gray-50 p-4 rounded-sm shadow-md md:col-span-3" aria-labelledby="teams-heading">
+        <div class="flex flex-col gap-2 sm:flex-row items-start sm:justify-between sm:items-center mb-3">
+          <h3 id="teams-heading" class="text-xl font-semibold">Přihlášené týmy</h3>
+          <div class="px-4 py-1.5 bg-primary-lighter font-medium rounded-full text-xs sm:text-sm">
+            {{ capacityStatus }}
+          </div>
+        </div>
+        <div
+            class="h-2 mb-5 rounded-full bg-gray-200 overflow-hidden"
+            role="progressbar"
+            aria-label="Obsazenost stolů"
+            aria-valuemin="0"
+            :aria-valuemax="event.capacity"
+            :aria-valuenow="registeredTeams.length"
+        >
+          <div class="h-full rounded-full bg-primary transition-[width] duration-500 motion-reduce:transition-none" :style="{width: occupancyPercent + '%'}"></div>
+        </div>
+
+        <div v-if="waitlistEnabled && waitlistCount > 0" class="mb-4 px-4 py-2 rounded-sm bg-amber-100 text-amber-900 text-sm">
+          {{ waitlistLabel }}
+        </div>
+
+        <template v-if="registeredTeams.length > 0">
+          <ul class="space-y-2 list-none p-0 m-0">
+            <li
+                v-for="(team, index) in registeredTeams"
+                :key="team.id"
+                class="py-2.5 px-3 bg-white rounded-sm shadow-xs flex items-center gap-3"
+            >
+              <span class="shrink-0 size-9 rounded-full bg-primary-lighter font-bold text-sm flex items-center justify-center tabular-nums">
+                <span class="sr-only">Pořadí registrace </span>{{ index + 1 }}
+              </span>
+              <span class="grow min-w-0">
+                <span class="block font-semibold break-words">{{ team.name }}</span>
+                <span class="block text-sm text-gray-600"><span class="sr-only">Kapitán: </span>{{ team.leader }}</span>
+              </span>
+              <span class="shrink-0 text-xs sm:text-sm text-gray-600 tabular-nums text-right">
+                <span class="sr-only">Přihlášeno </span><time :datetime="team.registered_at">{{ formatRegisteredAt(team.registered_at) }}</time>
+              </span>
+            </li>
+          </ul>
+
+          <p class="mt-4 text-sm text-gray-600 bg-gray-100 rounded-sm p-3">Případné odhlášky prosím hlašte pořadateli na telefonní číslo: <a href="tel:+420724431422" class="font-bold underline hover:no-underline">+420 724 431 422</a></p>
+        </template>
+
+        <p v-else class="p-6 bg-white rounded-sm text-center text-gray-700">
+          Zatím se nikdo nepřihlásil – buďte první!
+        </p>
+      </section>
+
       <!-- Registration Form Column -->
-      <div class="bg-gray-50 p-4 rounded-sm shadow-md">
-        <h3 class="text-xl font-semibold mb-5">Registrovat tým</h3>
+      <section class="bg-gray-50 p-4 rounded-sm shadow-md md:col-span-2 md:sticky md:top-4" aria-labelledby="register-heading">
+        <h3 id="register-heading" class="text-xl font-semibold mb-4">Registrovat tým</h3>
 
         <div v-if="registersToWaitlist && canRegister" class="mb-4 p-3 rounded-sm bg-amber-100 text-amber-900 text-sm">
           Kapacita události je naplněná. Můžete se zapsat na <strong>čekací listinu</strong> – v případě
@@ -213,109 +301,73 @@ const submitRegistration = async () => {
         <form
             v-if="canRegister"
             @submit.prevent="submitRegistration"
-            class="space-y-4"
+            class="space-y-3"
         >
           <div>
-            <label for="name" class="block mb-2 font-medium">Jméno týmu *</label>
+            <label for="name" class="block mb-1 font-medium">Jméno týmu *</label>
             <input
                 id="name"
                 v-model="teamName"
                 type="text"
                 maxlength="50"
-                class="w-full p-2 border rounded-sm"
+                autocomplete="off"
+                :class="inputClass"
                 required
             />
-            <p class="text-sm text-gray-500 mt-1">Maximálně 50 znaků</p>
           </div>
 
           <div>
-            <label for="leader" class="block mb-2 font-medium">Jméno kapitána *</label>
+            <label for="leader" class="block mb-1 font-medium">Jméno kapitána *</label>
             <input
                 id="leader"
                 v-model="captainName"
                 type="text"
                 maxlength="50"
-                class="w-full p-2 border rounded-sm"
+                autocomplete="name"
+                :class="inputClass"
                 required
             />
-            <p class="text-sm text-gray-500 mt-1">Maximálně 50 znaků</p>
           </div>
 
           <div>
-            <label for="phone" class="block mb-2 font-medium">Telefon *</label>
+            <label for="phone" class="block mb-1 font-medium">Telefon *</label>
             <input
                 id="phone"
                 v-model="phone"
                 type="tel"
-                class="w-full p-2 border rounded-sm"
+                autocomplete="tel"
+                aria-describedby="phone-hint"
+                :class="inputClass"
                 required
             />
-            <p class="text-sm text-gray-500 mt-1">Zadejte platné telefonní číslo</p>
+            <p id="phone-hint" class="text-sm text-gray-600 mt-1">Např. 724 431 422</p>
           </div>
 
-          <div class="text-center">
-            <button
-                type="submit"
-                class="max-w-full w-auto text-center bg-green-600 text-white px-6 py-3 rounded-full hover:bg-green-700 disabled:bg-green-400"
-                :disabled="loading"
-            >
-              {{ loading ? "Odesílám..." : (registersToWaitlist ? "Zapsat na čekací listinu" : "Odeslat přihlášku") }}
-            </button>
-          </div>
+          <button
+              type="submit"
+              class="w-full bg-green-600 text-white font-medium px-6 py-3 rounded-full shadow-md hover:bg-green-700 disabled:bg-green-400 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-green-700"
+              :disabled="loading"
+          >
+            {{ loading ? "Odesílám..." : (registersToWaitlist ? "Zapsat na čekací listinu" : "Odeslat přihlášku") }}
+          </button>
 
-          <p v-if="message" class="p-3 rounded-sm" :class="messageIsWarning ? 'text-amber-900 bg-amber-100' : 'text-green-700 bg-green-100'">
+          <p v-if="message" role="status" class="p-3 rounded-sm" :class="messageIsWarning ? 'text-amber-900 bg-amber-100' : 'text-green-700 bg-green-100'">
             {{ message }}
           </p>
-          <p v-if="error" class="p-3 text-red-700 bg-red-100 rounded-sm">
+          <p v-if="error" role="alert" class="p-3 text-red-700 bg-red-100 rounded-sm">
             {{ error }}
           </p>
         </form>
 
         <div v-else class="space-y-3">
-          <p v-if="error" class="p-3 text-red-700 bg-red-100 rounded-sm">
+          <p v-if="error" role="alert" class="p-3 text-red-700 bg-red-100 rounded-sm">
             {{ error }}
           </p>
-          <div class="p-3 rounded-sm bg-white text-center text-gray-700">
+          <p class="p-3 rounded-sm bg-white text-center text-gray-700">
             {{ statusMessage }}
-          </div>
+          </p>
         </div>
-      </div>
-
-      <!-- Registered Teams Column -->
-      <div class="bg-gray-50 p-4 rounded-sm shadow-md">
-        <div class="flex flex-col gap-2 sm:flex-row items-start sm:justify-between sm:items-center mb-5">
-          <h3 class="text-xl font-semibold">Přihlášené týmy</h3>
-          <div class="px-4 py-1.5 bg-primary-lighter font-medium rounded-full text-xs sm:text-sm">
-            {{ capacityStatus }}
-          </div>
-        </div>
-
-        <div v-if="waitlistEnabled && waitlistCount > 0" class="mb-4 px-4 py-2 rounded-sm bg-amber-100 text-amber-900 text-sm">
-          {{ waitlistLabel }}
-        </div>
-
-        <div v-if="registeredTeams.length > 0" class="space-y-2">
-          <div
-              class="px-4 text-sm text-gray-600 rounded-sm flex flex-col sm:flex-row items-start sm:justify-between gap-1 sm:gap-3 sm:items-center">
-            <div>Název týmu</div>
-            <div>Kapitán</div>
-          </div>
-          <div
-              v-for="team in registeredTeams"
-              :key="team.id"
-              class="py-2 px-4 bg-white rounded-sm shadow-xs flex flex-col sm:flex-row items-start sm:justify-between gap-1 sm:gap-3 sm:items-center"
-          >
-            <div class="font-medium">{{ team.name }}</div>
-            <div class="text-gray-600 text-sm">{{ team.leader }}</div>
-          </div>
-
-          <div class="mt-4 text-sm text-gray-600 bg-gray-100 rounded-sm p-3">Případné odhlášky prosím hlašte pořadateli na telefonní číslo: <a href="tel:+420724431422" class="font-bold underline hover:no-underline">+420 724 431 422</a></div>
-        </div>
-
-        <div v-else class="p-3 bg-white rounded-sm text-center text-gray-700">
-          Zatím žádné přihlášené týmy
-        </div>
-      </div>
+      </section>
     </div>
   </div>
 

@@ -1,9 +1,11 @@
 import { createRouter, createWebHistory } from "vue-router";
+// úvodní stránka je v hlavním balíčku – odpadne další síťový požadavek před načtením dat
+import HomeRoute from "./Pages/HomeRoute.vue";
 
 const routes = [
     {
         path: "/",
-        component: () => import("./Pages/HomeRoute.vue"),
+        component: HomeRoute,
     },
     {
         path: "/kviz",

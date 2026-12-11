@@ -69,7 +69,7 @@ class EventRegistrations extends Page implements HasTable, HasActions, HasSchema
 					->label('Telefon'),
 				Tables\Columns\TextColumn::make('created_at')
 					->label('Datum registrace')
-					->dateTime('d.m.Y H:i'),
+					->dateTime('d.m.Y H:i:s'),
 				Tables\Columns\TextColumn::make('status')
 					->label('Stav registrace')
 					->badge()

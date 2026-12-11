@@ -119,7 +119,7 @@ class RegistrationController extends Controller
 		}
 
 		// Veřejný endpoint: žádné telefony, čekací listina jen jako počet.
-		$data = PublicCache::remember("registrations.{$id}", function () use ($id) {
+		$data = PublicCache::remember("registrations.v2.{$id}", function () use ($id) {
 			$registrations = Registration::confirmed()
 				->where('event_id', $id)
 				->orderBy('created_at')
@@ -129,6 +129,7 @@ class RegistrationController extends Controller
 					'id' => $r->id,
 					'name' => $r->display_name,
 					'leader' => $r->leader,
+					'registered_at' => $r->created_at?->toIso8601String(),
 				])
 				->values();
 

@@ -59,9 +59,15 @@
     <!-- Canonical URL (pro SEO) -->
     <link rel="canonical" href="https://beer-quiz.filipurban.cz/">
 
-    <!-- Fonts -->
-    <link rel="preconnect" href="https://fonts.bunny.net">
-    <link rel="stylesheet" href="https://fonts.bunny.net/css?family=figtree:400,500,600&display=swap">
+    @if (request()->path() === '/')
+        <!-- Úvodní stránka hned stahuje data o nejbližším kole, nečeká na načtení JS -->
+        <link rel="preload" href="/api/events/next" as="fetch" crossorigin="anonymous">
+    @endif
+
+    <!-- Písmo (latin + latin-ext pro češtinu) z vlastního serveru; načítá se hned, ne až po CSS -->
+    @foreach (['latin-ext', 'latin'] as $subset)
+        <link rel="preload" href="{{ Vite::asset("node_modules/@fontsource-variable/figtree/files/figtree-{$subset}-wght-normal.woff2") }}" as="font" type="font/woff2" crossorigin>
+    @endforeach
 
     <!-- Favicon -->
     <link rel="icon" type="image/png" href="/favicon/favicon-96x96.png" sizes="96x96" />
