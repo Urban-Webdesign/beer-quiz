@@ -53,6 +53,27 @@ class Event extends Model implements HasMedia
             ->first(), 60);
     }
 
+    /**
+     * Souhrnné statistiky pro úvodní stránku (stejné hodnoty, jaké dřív skládal frontend
+     * z /api/events a /api/teams): odehraná kola, počet týmů a vítěz posledního kola.
+     */
+    public static function homeStats(): array
+    {
+        return PublicCache::remember('home.stats', function () {
+            $last = static::has('results')->orderByDesc('date')->first();
+            $winner = $last
+                ? Result::where('event_id', $last->id)->where('position', 1)->with('team')->first()?->team?->name
+                : null;
+
+            return [
+                'rounds' => static::has('results')->count(),
+                'teams' => Team::count(),
+                'lastWinner' => $winner,
+                'lastRoundId' => $last?->id,
+            ];
+        });
+    }
+
     public function teams(): BelongsToMany
     {
         return $this->belongsToMany(Team::class, 'results', 'event_id', 'team_id');

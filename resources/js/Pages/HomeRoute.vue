@@ -8,8 +8,9 @@ import {formatCzechDateTime, formatCzechMonth} from "../dateFormatter.js";
 
 // State for next event
 // Při prvním načtení stránky přijdou data rovnou v HTML (viz welcome.blade.php); použijí se jen jednou
-const initialEvent = window.__NEXT_EVENT__ ?? null;
-delete window.__NEXT_EVENT__;
+const initialData = window.__HOME__ ?? {};
+delete window.__HOME__;
+const initialEvent = initialData.nextEvent ?? null;
 
 const nextEvent = ref(initialEvent);
 const loading = ref(!initialEvent);
@@ -37,8 +38,8 @@ const isRegistrationOpen = (event) => {
 };
 
 // Souhrnné statistiky soutěže (API je cachované)
-const stats = ref(null);
-const statsLoading = ref(true);
+const stats = ref(initialData.stats ?? null);
+const statsLoading = ref(!stats.value);
 const fetchStats = async () => {
   try {
     const [eventsRes, teamsRes] = await Promise.all([fetch('/api/events'), fetch('/api/teams')]);
@@ -89,7 +90,7 @@ const registrationState = computed(() => {
 onMounted(async () => {
   // nejdřív to, co uživatel vidí nahoře; statistiky až potom, ať se nepřetahují o spojení a PHP workery
   if (!initialEvent) await fetchNextEvent();
-  fetchStats();
+  if (!stats.value) fetchStats();
 });
 </script>
 
